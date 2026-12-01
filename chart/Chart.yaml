@@ -1,0 +1,14 @@
+apiVersion: v2
+name: krateo-oas-gitops
+description: In-cluster GitOps pull reconciler that applies merged Krateo API-Builder RestDefinitions (from krateo-platformops/oas) to the cluster, closing the merge-PR -> live-kind loop
+type: application
+
+# CHART_VERSION / APP_VERSION are substituted by .github/workflows/release-oci.yaml
+# at tag time: CHART_VERSION <- the git tag, APP_VERSION <- the latest semver tag
+# of the app repo (this repo; both come from the same tag push, so they match).
+version: CHART_VERSION
+appVersion: APP_VERSION
+
+home: https://github.com/krateo-platformops/oas-gitops
+sources:
+  - https://github.com/krateo-platformops/oas-gitops

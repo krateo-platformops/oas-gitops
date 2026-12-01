@@ -1,0 +1,64 @@
+# PR gate: parse the reconciler, lint/template the chart, and a build-only image
+# to prove the Dockerfile stays buildable. Nothing is pushed anywhere.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: python parse
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile-check (syntax)
+        run: python -m py_compile reconciler.py
+
+  chart:
+    name: helm lint + template
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Helm setup
+        uses: azure/setup-helm@v5.0.0
+        with:
+          version: v3.19.0
+
+      - name: Lint & template (with CHART_VERSION substituted)
+        run: |
+          set -euo pipefail
+          cp chart/Chart.yaml /tmp/Chart.yaml.bak
+          sed -i 's/^version: CHART_VERSION/version: 0.0.0-dev/; s/^appVersion: APP_VERSION/appVersion: 0.0.0-dev/' chart/Chart.yaml
+          helm lint chart/
+          helm template test chart/ > /dev/null
+          cp /tmp/Chart.yaml.bak chart/Chart.yaml
+
+  image:
+    name: docker build (no push)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build (linux/amd64, no push)
+        uses: docker/build-push-action@v7
+        with:
+          platforms: linux/amd64
+          push: false

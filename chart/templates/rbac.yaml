@@ -1,0 +1,34 @@
+{{- if .Values.rbac.create }}
+# Least-privilege: the reconciler applies/prunes RestDefinitions + ConfigMaps in the
+# release namespace ONLY. No cluster-scoped rights, no other resources.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  # NB: named after the reconciler SA (…-reconciler), NOT the chart fullname — the fullname
+  # collides with the CDC rbacgen Role that grants the install-SA its chart-kind perms. See _helpers.tpl.
+  name: {{ include "krateo-oas-gitops.serviceAccountName" . }}
+  labels:
+    {{- include "krateo-oas-gitops.labels" . | nindent 4 }}
+rules:
+  - apiGroups: ["ogen.krateo.io"]
+    resources: ["restdefinitions"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list", "create", "update", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "krateo-oas-gitops.serviceAccountName" . }}
+  labels:
+    {{- include "krateo-oas-gitops.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "krateo-oas-gitops.serviceAccountName" . }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "krateo-oas-gitops.serviceAccountName" . }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}

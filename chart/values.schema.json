@@ -1,0 +1,189 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema",
+  "type": "object",
+  "title": "krateo-oas-gitops",
+  "description": "In-cluster GitOps pull reconciler for merged Krateo API-Builder RestDefinitions.",
+  "additionalProperties": false,
+  "properties": {
+    "replicaCount": {
+      "type": "integer",
+      "title": "Replica count",
+      "minimum": 0,
+      "default": 1
+    },
+    "image": {
+      "type": "object",
+      "title": "Image",
+      "additionalProperties": false,
+      "properties": {
+        "repository": {
+          "type": "string",
+          "title": "Image repository",
+          "default": "ghcr.io/krateo-platformops/oas-gitops"
+        },
+        "pullPolicy": {
+          "type": "string",
+          "title": "Image pull policy",
+          "enum": [
+            "IfNotPresent",
+            "Always",
+            "Never"
+          ],
+          "default": "IfNotPresent"
+        },
+        "tag": {
+          "type": "string",
+          "title": "Image tag",
+          "description": "Overrides the image tag whose default is the chart appVersion.",
+          "default": ""
+        }
+      }
+    },
+    "imagePullSecrets": {
+      "type": "array",
+      "title": "Image pull secrets",
+      "items": {
+        "type": "object"
+      },
+      "default": []
+    },
+    "nameOverride": {
+      "type": "string",
+      "title": "Name override",
+      "default": ""
+    },
+    "fullnameOverride": {
+      "type": "string",
+      "title": "Fullname override",
+      "default": ""
+    },
+    "serviceAccount": {
+      "type": "object",
+      "title": "ServiceAccount",
+      "additionalProperties": false,
+      "properties": {
+        "create": {
+          "type": "boolean",
+          "title": "Create the ServiceAccount",
+          "default": true
+        },
+        "name": {
+          "type": "string",
+          "title": "ServiceAccount name",
+          "description": "If empty, defaults to the chart fullname.",
+          "default": ""
+        }
+      }
+    },
+    "rbac": {
+      "type": "object",
+      "title": "RBAC",
+      "additionalProperties": false,
+      "properties": {
+        "create": {
+          "type": "boolean",
+          "title": "Create the namespaced Role + RoleBinding",
+          "default": true
+        }
+      }
+    },
+    "githubApi": {
+      "type": "string",
+      "title": "GitHub API base URL",
+      "description": "GitHub API base (default the public API; a GHES base for enterprise).",
+      "default": "https://api.github.com"
+    },
+    "oasRepo": {
+      "type": "string",
+      "title": "OAS repo",
+      "description": "The merged API-Builder repo the reconciler pulls RestDefinitions from.",
+      "default": "krateo-platformops/oas"
+    },
+    "oasBranch": {
+      "type": "string",
+      "title": "OAS branch",
+      "description": "The branch merged PRs land on.",
+      "default": "main"
+    },
+    "targetNamespace": {
+      "type": "string",
+      "title": "Target namespace",
+      "description": "Namespace RestDefinitions + their OAS ConfigMaps are applied to.",
+      "default": "krateo-system"
+    },
+    "intervalSeconds": {
+      "type": "integer",
+      "title": "Poll interval (seconds)",
+      "minimum": 1,
+      "default": 60
+    },
+    "prune": {
+      "type": "boolean",
+      "title": "Prune retracted kinds",
+      "description": "Delete managed RestDefinitions/ConfigMaps whose kind was removed from the repo.",
+      "default": true
+    },
+    "githubTokenSecret": {
+      "type": "object",
+      "title": "GitHub token Secret",
+      "description": "The Secret the read-only GitHub token is pulled from.",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "title": "Secret name",
+          "default": "github-api-oas"
+        },
+        "key": {
+          "type": "string",
+          "title": "Secret key",
+          "default": "token"
+        }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "title": "Resources",
+      "additionalProperties": false,
+      "properties": {
+        "requests": {
+          "type": "object",
+          "title": "Requests",
+          "additionalProperties": false,
+          "properties": {
+            "cpu": {
+              "title": "CPU request",
+              "x-kubernetes-int-or-string": true
+            },
+            "memory": {
+              "type": "string",
+              "title": "Memory request",
+              "default": "64Mi"
+            }
+          }
+        },
+        "limits": {
+          "type": "object",
+          "title": "Limits",
+          "additionalProperties": false,
+          "properties": {
+            "cpu": {
+              "title": "CPU limit",
+              "x-kubernetes-int-or-string": true
+            },
+            "memory": {
+              "type": "string",
+              "title": "Memory limit",
+              "default": "128Mi"
+            }
+          }
+        }
+      }
+    },
+    "global": {
+      "type": "object",
+      "title": "Global values",
+      "description": "Helm global values (injected when used as a subchart)."
+    }
+  }
+}

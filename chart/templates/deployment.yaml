@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "krateo-oas-gitops.fullname" . }}
+  labels:
+    {{- include "krateo-oas-gitops.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "krateo-oas-gitops.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "krateo-oas-gitops.labels" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "krateo-oas-gitops.serviceAccountName" . }}
+      # The reconciler uses the in-cluster Kubernetes client, so it DOES need its SA token.
+      automountServiceAccountToken: true
+      securityContext:
+        runAsNonRoot: true
+        # explicit numeric UID/GID so kubelet can verify runAsNonRoot (matches the Dockerfile)
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: {{ .Chart.Name }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          env:
+            - name: GITHUB_API
+              value: {{ .Values.githubApi | quote }}
+            - name: OAS_REPO
+              value: {{ .Values.oasRepo | quote }}
+            - name: OAS_BRANCH
+              value: {{ .Values.oasBranch | quote }}
+            - name: TARGET_NAMESPACE
+              value: {{ .Values.targetNamespace | quote }}
+            - name: INTERVAL_SECONDS
+              value: {{ .Values.intervalSeconds | quote }}
+            - name: PRUNE
+              value: {{ .Values.prune | quote }}
+            - name: GITHUB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.githubTokenSecret.name | quote }}
+                  key: {{ .Values.githubTokenSecret.key | quote }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
