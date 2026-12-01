@@ -1,0 +1,54 @@
+# Default values for krateo-oas-gitops.
+
+replicaCount: 1
+
+image:
+  repository: ghcr.io/krateo-platformops/oas-gitops
+  pullPolicy: IfNotPresent
+  # Overrides the image tag whose default is the chart appVersion.
+  tag: ""
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  # Create the ServiceAccount the reconciler runs as.
+  create: true
+  # If empty, defaults to the chart fullname.
+  name: ""
+
+rbac:
+  # Create the namespaced Role + RoleBinding (restdefinitions + configmaps in the release namespace).
+  create: true
+
+# ---- reconciler configuration (reconciler.py env) ----
+# GitHub API base (default the public API; set to a GHES base if the repo lives there).
+githubApi: https://api.github.com
+# The merged API-Builder repo the reconciler pulls RestDefinitions from.
+oasRepo: krateo-platformops/oas
+# The branch merged PRs land on.
+oasBranch: main
+# Namespace RestDefinitions + their OAS ConfigMaps are applied to. MUST match the committed
+# RestDefinition's oasPath namespace (configmap://<targetNamespace>/<kind>-oas/openapi.yaml).
+targetNamespace: krateo-system
+# Poll interval, seconds.
+intervalSeconds: 60
+# Prune managed RestDefinitions/ConfigMaps whose kind was removed from the repo (retract on merge).
+prune: true
+
+# The Secret the read-only GitHub token is pulled from. The name is deliberately
+# org-neutral: a PAT scoped to a former organization can no longer read the repo this
+# reconciler now pulls from (krateo-platformops/oas). Creating this Secret is a
+# cluster-side action.
+githubTokenSecret:
+  name: github-api-oas
+  key: token
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
